@@ -24,3 +24,7 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Pytest & Python packaging caches
+.pytest_cache/
+*.egg-info/

@@ -2,38 +2,46 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthShell from '../components/AuthShell'
 import { useAuth } from '../components/AuthContext'
+import { sanitizeRedirectPath } from '../../../services/authApi'
 
 export default function SignInPage({ onActionNotice }) {
-  const { draft, updateDraft, setIsSignedIn, intendedPath, setIntendedPath } =
-    useAuth()
+  const { draft, loginMember, intendedPath, setIntendedPath } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
-  const [email, setEmail] = useState(draft.email)
-  const [password, setPassword] = useState('••••••••••')
+  const [email, setEmail] = useState(draft.email || '')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const nextPath =
-    location.state?.from || searchParams.get('next') || intendedPath || '/dashboard'
+  const nextPath = sanitizeRedirectPath(
+    location.state?.from || searchParams.get('next') || intendedPath
+  )
 
   useEffect(() => {
-    const incoming = location.state?.from || searchParams.get('next')
-    if (incoming && incoming !== '/sign-in' && incoming !== '/register' && incoming !== '/') {
-      setIntendedPath(incoming)
+    const rawIncoming = location.state?.from || searchParams.get('next')
+    if (!rawIncoming) return
+    const safeIncoming = sanitizeRedirectPath(rawIncoming, '')
+    if (safeIncoming) {
+      setIntendedPath(safeIncoming)
     }
   }, [location.state, searchParams, setIntendedPath])
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    updateDraft({ email })
-    setIsSignedIn(true)
-    const target =
-      !nextPath || nextPath === '/sign-in' || nextPath === '/register' || nextPath === '/'
-        ? '/dashboard'
-        : nextPath
-    onActionNotice?.(
-      `Demo sign in successful for ${email}.`
-    )
-    navigate(target, { replace: true })
+    setError('')
+    setSubmitting(true)
+
+    try {
+      const res = await loginMember({ email: email.trim(), password })
+      const target = sanitizeRedirectPath(nextPath)
+      onActionNotice?.(`Signed in as ${res.user?.email || email.trim()}.`)
+      navigate(target, { replace: true })
+    } catch (err) {
+      setError(err.message || 'Unable to sign in. Please check your credentials.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -46,6 +54,15 @@ export default function SignInPage({ onActionNotice }) {
       caption="Every donation starts with a volunteer."
     >
       <form onSubmit={handleSubmit} className="space-y-5">
+        {error && (
+          <div
+            role="alert"
+            className="rounded-[10px] border border-brand/25 bg-soft-crimson px-4 py-3 text-[14px] font-medium text-brand"
+          >
+            {error}
+          </div>
+        )}
+
         <div>
           <label
             htmlFor="signin-email"
@@ -57,8 +74,10 @@ export default function SignInPage({ onActionNotice }) {
             id="signin-email"
             type="email"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.org"
             className="mt-2 h-[52px] w-full rounded-[9px] border border-border bg-white px-4 text-[16px] font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
           />
         </div>
@@ -74,17 +93,20 @@ export default function SignInPage({ onActionNotice }) {
             id="signin-password"
             type="password"
             required
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter your password"
             className="mt-2 h-[52px] w-full rounded-[9px] border border-border bg-white px-4 text-[16px] font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
           />
         </div>
 
         <button
           type="submit"
-          className="mt-2 flex h-[52px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-brand text-[15px] font-semibold text-white transition-colors hover:bg-brand-hover active:bg-brand-active"
+          disabled={submitting}
+          className="mt-2 flex h-[52px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-brand text-[15px] font-semibold text-white transition-colors hover:bg-brand-hover active:bg-brand-active disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Sign in
+          {submitting ? 'Signing in…' : 'Sign in'}
         </button>
 
         <div className="flex flex-col items-center justify-between gap-3 pt-1 sm:flex-row">
