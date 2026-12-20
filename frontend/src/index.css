@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* BloodFlow Design System Tokens — sourced from Figma Page 3 (03 / Assets and design system) */
+@theme {
+  /* Colors */
+  --color-brand: #bf203b;
+  --color-brand-hover: #a41a31;
+  --color-brand-active: #8e162a;
+  --color-ink: #152f40;
+  --color-muted: #586c7c;
+  --color-verified: #087556;
+  --color-verified-bg: #e6f7ef;
+  --color-soft-crimson: #fff1f2;
+  --color-section-tint: #fff6f6;
+  --color-surface: #f5f8fa;
+  --color-border: #dfe6eb;
+  --color-cell-highlight: #f47e87;
+
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+
+  /* Border Radii (8px grid) */
+  --radius-control: 10px;
+  --radius-select: 9px;
+  --radius-card: 16px;
+  --radius-media: 20px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color: var(--color-ink);
+    background-color: #ffffff;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+}
