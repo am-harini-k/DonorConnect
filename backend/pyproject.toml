@@ -1,0 +1,11 @@
+[project]
+name = "bloodflow-backend"
+version = "0.1.0"
+description = "FastAPI backend for BloodFlow Emergency Blood Donation Coordination"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+asyncio_mode = "auto"
+addopts = "-ra"
