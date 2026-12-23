@@ -12,3 +12,8 @@
 /assets/video/*.webp
   Content-Type: image/webp
   Cache-Control: public, max-age=31536000, immutable
+
+# Non-hashed BloodFlowStory sprite sheets (revalidate daily instead of immutable)
+/bloodflow/*.webp
+  Content-Type: image/webp
+  Cache-Control: public, max-age=86400, must-revalidate

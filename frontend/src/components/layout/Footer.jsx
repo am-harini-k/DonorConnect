@@ -61,13 +61,6 @@ export default function Footer({ onActionNotice }) {
             Demonstration data only. For urgent medical care, contact your local
             emergency service.
           </p>
-
-          <Link
-            to="/states"
-            className="flex h-[50px] w-full shrink-0 items-center justify-center rounded-[10px] border border-border bg-white px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-surface active:bg-border/40 sm:w-[219px]"
-          >
-            Prototype guide
-          </Link>
         </div>
       </div>
     </footer>

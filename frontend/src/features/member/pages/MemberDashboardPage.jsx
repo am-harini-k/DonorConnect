@@ -5,23 +5,13 @@ export default function MemberDashboardPage() {
   return (
     <>
       {/* Header Row matching Figma U01 */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-[30px] font-bold leading-tight text-ink sm:text-[34px]">
-            My dashboard
-          </h1>
-          <p className="mt-2 text-[16px] text-muted">
-            Request blood or see who needs help nearby.
-          </p>
-        </div>
-
-        <Link
-          to="/dashboard/notifications"
-          className="flex h-[46px] w-full shrink-0 items-center justify-center gap-2 rounded-[10px] border border-border bg-white px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-surface sm:w-[206px]"
-        >
-          <span>Notifications</span>
-          <span aria-hidden="true">→</span>
-        </Link>
+      <div>
+        <h1 className="text-[30px] font-bold leading-tight text-ink sm:text-[34px]">
+          My dashboard
+        </h1>
+        <p className="mt-2 text-[16px] text-muted">
+          Request blood or see who needs help nearby.
+        </p>
       </div>
 
       {/* Primary Action Cards */}

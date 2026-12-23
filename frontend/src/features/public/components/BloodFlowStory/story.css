@@ -1,0 +1,113 @@
+/* Strictly scoped styles for BloodFlowStory (never alters global tags) */
+
+.bf-story-track {
+  position: relative;
+  height: var(--bf-story-height, 640svh);
+  background-color: #ffffff;
+}
+
+.bf-story-sticky {
+  position: sticky;
+  top: var(--bf-navbar-h, 80px);
+  height: calc(100svh - var(--bf-navbar-h, 80px));
+  min-height: 520px;
+  display: flex;
+  align-items: center;
+  background-color: #ffffff;
+  overflow: hidden;
+}
+
+.bf-story-inner {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 20px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.bf-story-copy {
+  width: 45%;
+  max-width: 560px;
+  position: relative;
+  z-index: 2;
+}
+
+.bf-story-stage {
+  width: 55%;
+  max-width: min(55%, 84svh);
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+}
+
+@media (min-width: 640px) {
+  .bf-story-inner {
+    padding-inline: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .bf-story-inner {
+    padding-inline: 80px;
+  }
+}
+
+@media (max-width: 767px) {
+  .bf-story-track {
+    height: var(--bf-story-mobile-height, 420svh);
+  }
+
+  .bf-story-sticky {
+    min-height: 0;
+    align-items: center;
+  }
+
+  .bf-story-inner {
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding-block: 16px;
+  }
+
+  .bf-story-copy {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .bf-story-stage {
+    width: min(100%, 44svh);
+    max-width: 100%;
+    margin-inline: auto;
+  }
+}
+
+.bf-story-track--static {
+  height: auto !important;
+}
+
+.bf-story-track--static .bf-story-sticky {
+  position: static !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding-block: 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bf-story-track {
+    height: auto !important;
+  }
+
+  .bf-story-sticky {
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding-block: 48px;
+  }
+}
