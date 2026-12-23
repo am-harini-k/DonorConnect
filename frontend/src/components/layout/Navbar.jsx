@@ -3,11 +3,9 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '../../features/auth/components/AuthContext'
 
-const SCROLL_LINKS = [
-  { label: 'Find donors', sectionId: 'find-donor' },
-  { label: 'Nearby requests', sectionId: 'nearby-requests' },
-  { label: 'How it works', sectionId: 'how-it-works' },
-  { label: 'FAQ', sectionId: 'faq' },
+const ROUTE_LINKS = [
+  { label: 'Find donors', to: '/donors' },
+  { label: 'Nearby requests', to: '/requests' },
 ]
 
 export default function Navbar() {
@@ -64,16 +62,26 @@ export default function Navbar() {
           className="hidden items-center gap-7 lg:flex xl:gap-10"
           aria-label="Primary navigation"
         >
-          {SCROLL_LINKS.slice(0, 3).map((link) => (
-            <a
-              key={link.sectionId}
-              href={`/#${link.sectionId}`}
-              onClick={(e) => handleSectionScroll(e, link.sectionId)}
-              className="cursor-pointer text-[16px] font-medium text-ink transition-colors hover:text-brand"
+          {ROUTE_LINKS.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              className={({ isActive }) =>
+                `text-[16px] font-medium transition-colors hover:text-brand ${
+                  isActive ? 'font-semibold text-brand' : 'text-ink'
+                }`
+              }
             >
               {link.label}
-            </a>
+            </NavLink>
           ))}
+          <a
+            href="/#how-it-works"
+            onClick={(e) => handleSectionScroll(e, 'how-it-works')}
+            className="cursor-pointer text-[16px] font-medium text-ink transition-colors hover:text-brand"
+          >
+            How it works
+          </a>
           <NavLink
             to="/about"
             className={({ isActive }) =>
@@ -172,16 +180,27 @@ export default function Navbar() {
               className="flex flex-col gap-1 px-5 py-4 sm:px-8"
               aria-label="Mobile navigation"
             >
-              {SCROLL_LINKS.slice(0, 3).map((link) => (
-                <a
-                  key={link.sectionId}
-                  href={`/#${link.sectionId}`}
-                  onClick={(e) => handleSectionScroll(e, link.sectionId)}
-                  className="rounded-[10px] px-3 py-3 text-[16px] font-medium text-ink transition-colors hover:bg-surface hover:text-brand"
+              {ROUTE_LINKS.map((link) => (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) =>
+                    `rounded-[10px] px-3 py-3 text-[16px] font-medium transition-colors hover:bg-surface hover:text-brand ${
+                      isActive ? 'bg-soft-crimson font-semibold text-brand' : 'text-ink'
+                    }`
+                  }
                 >
                   {link.label}
-                </a>
+                </NavLink>
               ))}
+              <a
+                href="/#how-it-works"
+                onClick={(e) => handleSectionScroll(e, 'how-it-works')}
+                className="rounded-[10px] px-3 py-3 text-[16px] font-medium text-ink transition-colors hover:bg-surface hover:text-brand"
+              >
+                How it works
+              </a>
               <NavLink
                 to="/about"
                 onClick={() => setMobileOpen(false)}

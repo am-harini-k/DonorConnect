@@ -1,8 +1,43 @@
+import { useState } from 'react'
 import { useAuth } from '../../auth/components/AuthContext'
 import { BLOOD_GROUPS, LOCATION_OPTIONS } from '../../../data/mockData'
+import { parseRadiusKm, updateMyAvailability } from '../../../services/authApi'
 
 export default function AvailabilityPage({ onActionNotice }) {
-  const { draft, updateDraft } = useAuth()
+  const { draft, isSignedIn, applyProfile, updateDraft } = useAuth()
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+
+  const handleSave = async () => {
+    setError('')
+    setSuccess('')
+
+    const payload = {
+      blood_group: draft.bloodGroup || null,
+      available_to_donate: Boolean(draft.availableToDonate),
+      alerts_enabled: Boolean(draft.alertsEnabled),
+      alert_radius_km: parseRadiusKm(draft.radius),
+    }
+
+    if (!isSignedIn) {
+      setSuccess('Availability preferences updated in local demo preview.')
+      onActionNotice?.('Donor availability preferences saved (demo).')
+      return
+    }
+
+    setSaving(true)
+    try {
+      const updated = await updateMyAvailability(payload)
+      applyProfile(updated)
+      setSuccess('Availability preferences saved.')
+      onActionNotice?.('Donor availability preferences saved.')
+    } catch (err) {
+      setError(err.message || 'Failed to save availability preferences.')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <>
@@ -14,6 +49,23 @@ export default function AvailabilityPage({ onActionNotice }) {
       </p>
 
       <div className="mt-8 max-w-[660px] space-y-5">
+        {error && (
+          <p
+            role="alert"
+            className="rounded-[10px] border border-brand/25 bg-soft-crimson px-4 py-3 text-[14px] font-medium text-brand"
+          >
+            {error}
+          </p>
+        )}
+        {success && (
+          <p
+            role="status"
+            className="rounded-[10px] border border-verified/25 bg-verified-bg px-4 py-3 text-[14px] font-medium text-verified"
+          >
+            {success}
+          </p>
+        )}
+
         {/* Availability toggle */}
         <div className="rounded-[16px] bg-surface p-6">
           <div className="flex items-center justify-between gap-4">
@@ -29,7 +81,7 @@ export default function AvailabilityPage({ onActionNotice }) {
               className={`inline-flex h-[32px] items-center rounded-[10px] px-3.5 text-[13px] font-semibold ${
                 draft.availableToDonate
                   ? 'bg-verified-bg text-verified'
-                  : 'bg-white text-muted border border-border'
+                  : 'border border-border bg-white text-muted'
               }`}
             >
               {draft.availableToDonate ? 'Active' : 'Paused'}
@@ -126,12 +178,11 @@ export default function AvailabilityPage({ onActionNotice }) {
 
         <button
           type="button"
-          onClick={() =>
-            onActionNotice?.('Donor availability preferences saved (demo).')
-          }
-          className="flex h-[52px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-brand text-[15px] font-semibold text-white hover:bg-brand-hover sm:w-[220px]"
+          onClick={handleSave}
+          disabled={saving}
+          className="flex h-[52px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-brand text-[15px] font-semibold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-[220px]"
         >
-          Save preferences
+          {saving ? 'Saving…' : 'Save preferences'}
         </button>
       </div>
     </>

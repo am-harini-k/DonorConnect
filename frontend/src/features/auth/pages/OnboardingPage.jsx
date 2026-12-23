@@ -1,7 +1,15 @@
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import AuthShell from '../components/AuthShell'
+import LocationPickerField from '../../../components/common/LocationPickerField'
 import { useAuth } from '../components/AuthContext'
 import { BLOOD_GROUPS, LOCATION_OPTIONS } from '../../../data/mockData'
+import {
+  parseRadiusKm,
+  resendVerificationEmail,
+  updateMyAvailability,
+  updateMyProfile,
+} from '../../../services/authApi'
 
 const STEPS = [
   'verify-email',
@@ -16,7 +24,12 @@ const STEPS = [
 export default function OnboardingPage({ onActionNotice }) {
   const { step = 'verify-email' } = useParams()
   const navigate = useNavigate()
-  const { draft, updateDraft, setIsSignedIn, intendedPath } = useAuth()
+  const { draft, updateDraft, isSignedIn, setIsSignedIn, applyProfile, intendedPath, verifyEmail } = useAuth()
+  const [emailOtp, setEmailOtp] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [stepError, setStepError] = useState('')
+  const [stepInfo, setStepInfo] = useState('')
 
   const activeStep = STEPS.includes(step) ? step : 'verify-email'
   const stepIndex = STEPS.indexOf(activeStep)
@@ -48,9 +61,10 @@ export default function OnboardingPage({ onActionNotice }) {
       caption: 'Confirm your email to protect your account.',
     },
     'verify-phone': {
-      eyebrow: 'Step 2 of 6 • A04',
+      eyebrow: 'Step 2 of 6 • A04 (Optional)',
       title: 'Verify your phone',
-      subtitle: `Confirm ${draft.phone} so hospitals can reach you when you consent.`,
+      subtitle:
+        'Phone OTP verification is not yet connected on the backend (email OTP only). You can save your number or skip this step for now.',
       illustration: '/assets/illustrations/phone-verification.png',
       illustrationAlt: 'Phone verification illustration',
       caption: 'Phone numbers are shared only with your consent.',
@@ -102,6 +116,22 @@ export default function OnboardingPage({ onActionNotice }) {
     <AuthShell {...stepMeta}>
       {activeStep === 'verify-email' && (
         <div className="space-y-5">
+          {stepError && (
+            <p
+              role="alert"
+              className="rounded-[10px] border border-brand/25 bg-soft-crimson px-4 py-3 text-[14px] font-medium text-brand"
+            >
+              {stepError}
+            </p>
+          )}
+          {stepInfo && (
+            <p
+              role="status"
+              className="rounded-[10px] border border-verified/25 bg-verified-bg px-4 py-3 text-[14px] font-medium text-verified"
+            >
+              {stepInfo}
+            </p>
+          )}
           <div>
             <label
               htmlFor="email-otp"
@@ -112,17 +142,56 @@ export default function OnboardingPage({ onActionNotice }) {
             <input
               id="email-otp"
               type="text"
-              defaultValue="482910"
-              maxLength={6}
+              value={emailOtp}
+              onChange={(e) => setEmailOtp(e.target.value)}
+              placeholder="Enter 6-digit code"
+              maxLength={8}
               className="mt-2 h-[52px] w-full rounded-[9px] border border-border bg-white px-4 text-[18px] font-semibold tracking-[0.25em] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             />
           </div>
           <button
             type="button"
-            onClick={goNext}
-            className="flex h-[52px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-brand text-[15px] font-semibold text-white transition-colors hover:bg-brand-hover active:bg-brand-active"
+            disabled={submitting}
+            onClick={async () => {
+              setStepError('')
+              setStepInfo('')
+              if (!emailOtp.trim()) {
+                setStepError('Please enter the verification code from your email.')
+                return
+              }
+              setSubmitting(true)
+              try {
+                await verifyEmail({ email: draft.email, token: emailOtp.trim() })
+                goNext()
+              } catch (err) {
+                setStepError(err.message || 'Email verification failed.')
+              } finally {
+                setSubmitting(false)
+              }
+            }}
+            className="flex h-[52px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-brand text-[15px] font-semibold text-white transition-colors hover:bg-brand-hover active:bg-brand-active disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Verify email
+            {submitting ? 'Verifying…' : 'Verify email'}
+          </button>
+          <button
+            type="button"
+            disabled={resending}
+            onClick={async () => {
+              setStepError('')
+              setStepInfo('')
+              setResending(true)
+              try {
+                await resendVerificationEmail({ email: draft.email })
+                setStepInfo(`Verification email resent to ${draft.email}.`)
+              } catch (err) {
+                setStepError(err.message || 'Could not resend verification email.')
+              } finally {
+                setResending(false)
+              }
+            }}
+            className="flex h-[42px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[14px] font-semibold text-muted transition-colors hover:bg-surface hover:text-ink disabled:opacity-60"
+          >
+            {resending ? 'Resending…' : 'Resend code'}
           </button>
           <button
             type="button"
@@ -141,7 +210,7 @@ export default function OnboardingPage({ onActionNotice }) {
               htmlFor="phone-input"
               className="block text-[14px] font-semibold text-muted"
             >
-              Phone number
+              Phone number (optional)
             </label>
             <input
               id="phone-input"
@@ -151,27 +220,22 @@ export default function OnboardingPage({ onActionNotice }) {
               className="mt-2 h-[52px] w-full rounded-[9px] border border-border bg-white px-4 text-[16px] font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             />
           </div>
-          <div>
-            <label
-              htmlFor="phone-otp"
-              className="block text-[14px] font-semibold text-muted"
-            >
-              SMS code (demo)
-            </label>
-            <input
-              id="phone-otp"
-              type="text"
-              defaultValue="731204"
-              maxLength={6}
-              className="mt-2 h-[52px] w-full rounded-[9px] border border-border bg-white px-4 text-[18px] font-semibold tracking-[0.25em] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-            />
-          </div>
+          <p className="rounded-[10px] border border-border bg-surface px-4 py-3 text-[13px] leading-relaxed text-muted">
+            Phone OTP verification is deferred for a later backend phase. Email verification is currently active.
+          </p>
           <button
             type="button"
             onClick={goNext}
             className="flex h-[52px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-brand text-[15px] font-semibold text-white transition-colors hover:bg-brand-hover active:bg-brand-active"
           >
-            Verify phone
+            Continue
+          </button>
+          <button
+            type="button"
+            onClick={goNext}
+            className="flex h-[42px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[14px] font-semibold text-muted transition-colors hover:bg-surface hover:text-ink"
+          >
+            Skip for now
           </button>
           <button
             type="button"
@@ -246,21 +310,34 @@ export default function OnboardingPage({ onActionNotice }) {
 
       {activeStep === 'area' && (
         <div className="space-y-5">
-          <div>
-            <label
-              htmlFor="area-input"
-              className="block text-[14px] font-semibold text-muted"
+          {stepError && (
+            <p
+              role="alert"
+              className="rounded-[10px] border border-brand/25 bg-soft-crimson px-4 py-3 text-[14px] font-medium text-brand"
             >
-              Area
-            </label>
-            <input
-              id="area-input"
-              type="text"
-              value={draft.area}
-              onChange={(e) => updateDraft({ area: e.target.value })}
-              className="mt-2 h-[52px] w-full rounded-[9px] border border-border bg-white px-4 text-[16px] font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-            />
-          </div>
+              {stepError}
+            </p>
+          )}
+          {stepInfo && (
+            <p
+              role="status"
+              className="rounded-[10px] border border-verified/25 bg-verified-bg px-4 py-3 text-[14px] font-medium text-verified"
+            >
+              {stepInfo}
+            </p>
+          )}
+          <LocationPickerField
+            id="area-input"
+            label="Area"
+            area={draft.area}
+            latitude={draft.latitude}
+            longitude={draft.longitude}
+            onChange={({ area, latitude, longitude }) =>
+              updateDraft({ area, latitude, longitude })
+            }
+            onStatus={setStepInfo}
+            onError={setStepError}
+          />
           <div>
             <label
               htmlFor="area-radius"
@@ -407,13 +484,46 @@ export default function OnboardingPage({ onActionNotice }) {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setIsSignedIn(true)
+              disabled={submitting}
+              onClick={async () => {
+                setStepError('')
+                if (isSignedIn) {
+                  setSubmitting(true)
+                  try {
+                    const radiusKm = parseRadiusKm(draft.radius)
+                    const profilePayload = {
+                      full_name: draft.fullName.trim() || undefined,
+                      phone: draft.phone.trim() || null,
+                      area_name: draft.area.trim() || null,
+                      alert_radius_km: radiusKm,
+                    }
+                    if (draft.latitude != null && draft.longitude != null) {
+                      profilePayload.latitude = draft.latitude
+                      profilePayload.longitude = draft.longitude
+                    }
+                    const updatedProfile = await updateMyProfile(profilePayload)
+                    const updatedAvail = await updateMyAvailability({
+                      blood_group: draft.bloodGroup || null,
+                      available_to_donate: Boolean(draft.availableToDonate),
+                      alerts_enabled: Boolean(draft.alertsEnabled),
+                      alert_radius_km: radiusKm,
+                    })
+                    applyProfile({ ...updatedProfile, ...updatedAvail })
+                  } catch (err) {
+                    setStepError(err.message || 'Could not save your onboarding preferences.')
+                    setSubmitting(false)
+                    return
+                  } finally {
+                    setSubmitting(false)
+                  }
+                } else {
+                  setIsSignedIn(true)
+                }
                 goNext()
               }}
-              className="flex h-[52px] flex-1 cursor-pointer items-center justify-center rounded-[10px] bg-brand text-[15px] font-semibold text-white hover:bg-brand-hover"
+              className="flex h-[52px] flex-1 cursor-pointer items-center justify-center rounded-[10px] bg-brand text-[15px] font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
             >
-              Finish setup
+              {submitting ? 'Saving…' : 'Finish setup'}
             </button>
           </div>
         </div>
@@ -422,7 +532,7 @@ export default function OnboardingPage({ onActionNotice }) {
       {activeStep === 'ready' && (
         <div className="space-y-5">
           <span className="inline-flex h-[34px] items-center rounded-[10px] bg-verified-bg px-4 text-[13px] font-semibold text-verified">
-            Account ready (demo)
+            Account ready
           </span>
 
           <dl className="space-y-3 rounded-[12px] bg-surface p-4 text-[14px]">

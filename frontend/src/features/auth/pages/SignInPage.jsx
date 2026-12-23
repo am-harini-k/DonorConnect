@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthShell from '../components/AuthShell'
+import PasswordInput from '../../../components/common/PasswordInput'
 import { useAuth } from '../components/AuthContext'
 import { sanitizeRedirectPath } from '../../../services/authApi'
 
@@ -82,24 +83,15 @@ export default function SignInPage({ onActionNotice }) {
           />
         </div>
 
-        <div>
-          <label
-            htmlFor="signin-password"
-            className="block text-[14px] font-semibold text-muted"
-          >
-            Password
-          </label>
-          <input
-            id="signin-password"
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter your password"
-            className="mt-2 h-[52px] w-full rounded-[9px] border border-border bg-white px-4 text-[16px] font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-          />
-        </div>
+        <PasswordInput
+          id="signin-password"
+          label="Password"
+          required
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Enter your password"
+        />
 
         <button
           type="submit"

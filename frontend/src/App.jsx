@@ -104,7 +104,7 @@ function AppShell() {
           <AnimatePresence mode="wait" initial={false}>
             <Routes location={location} key={transitionKey}>
               {/* Phase 1 — Public site (P01–P13, F01–F07) */}
-              <Route path="/" element={<PageTransition><LandingPage onActionNotice={setNotice} /></PageTransition>} />
+              <Route path="/" element={<PageTransition stickySafe><LandingPage onActionNotice={setNotice} /></PageTransition>} />
               <Route path="/donors" element={<PageTransition><FindDonorsPage onActionNotice={setNotice} /></PageTransition>} />
               <Route path="/requests" element={<PageTransition><NearbyRequestsPage /></PageTransition>} />
               <Route path="/map" element={<PageTransition><RequestMapPage /></PageTransition>} />
